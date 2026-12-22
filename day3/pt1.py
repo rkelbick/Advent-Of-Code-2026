@@ -1,5 +1,5 @@
 # counts all squares in grid with (c, r) as the top left corner
-def count_squares(grid: list, r: int, c: int) -> int:
+def count_squares_from(grid: list, r: int, c: int) -> int:
     count = 0
     for i in range(1, min(len(grid)-r, len(grid[r])-c)):
         if grid[r+i][c] == '#' and grid[r][c+i] == '#' and grid[r+i][c+i] == '#':
@@ -24,8 +24,6 @@ num_squares: int = 0
 for row in range(len(grid)):
     for col in range(len(grid[row])):
         if grid[row][col] == '#':
-            num_squares += count_squares(grid, row, col)
-
-
+            num_squares += count_squares_from(grid, row, col)
 
 print(num_squares)
