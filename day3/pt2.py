@@ -52,7 +52,7 @@ grid = read_grid("data/data.txt")
 num_squares: int = 0
 for row in range(len(grid)-1):
     for col in range(len(grid[row])-1):
-        if grid[row][col] == '#':
+        if is_tree(grid, [row, col]):
             num_squares += count_squares_from(grid, row, col)
 
 print(num_squares)
