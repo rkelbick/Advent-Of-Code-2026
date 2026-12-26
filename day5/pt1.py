@@ -1,0 +1,180 @@
+from enum import Enum
+import sys
+
+# Operations
+class Op(Enum):
+    APP = 0 # append
+    MULT = 1 # multiply
+    DIV = 2 # divide
+    REP = 3 # replace
+    OCT = 4 # to octal
+    BKSP = 5 # pop last digit
+    NO_OP = 6 # do nothing
+
+# Microwave timer
+class Timer:
+    def __init__(self, operations: dict[Op, list[int]]):
+        self.disp: int = 0
+        self.app: list[int] = operations.setdefault(Op.APP, [])
+        self.mult: list[int] = operations.setdefault(Op.MULT, [])
+        self.div: list[int] = operations.setdefault(Op.DIV, [])
+        self.rep: list[tuple[int, int]] = [] # placeholder
+        self.oct: bool = len(operations.setdefault(Op.OCT, [])) > 0
+        self.bksp: bool = len(operations.setdefault(Op.BKSP, [])) > 0
+
+        # populate rep if has operations
+        for i in range(0, len(operations.setdefault(Op.REP, [])), 2):
+            self.rep.append( (operations.setdefault(Op.REP, [])[i], operations.setdefault(Op.REP, [])[i+1]) )
+
+        self.num_ops = len(self.app) + len(self.mult) + len(self.div) + len(self.rep) + self.oct + self.bksp
+
+    def append(self, index: int):
+        self.disp *= 10
+        self.disp += self.app[index]
+
+    def multiply(self, index: int):
+        self.disp *= self.mult[index]
+
+    def divide(self, index: int):
+        self.disp = self.disp//self.div[index]
+
+    def replace(self, index: int):
+        self.disp= int( str(self.disp).replace(str(self.rep[index][0]), str(self.rep[index][1])) )
+
+    def octal(self):
+        self.disp = int(oct(self.disp)[2:])
+
+    def delete(self):
+        self.disp = self.disp//10
+
+    def no_op(self):
+        # do nothing
+        self.disp = self.disp
+
+    def __str__(self):
+        return str(self.disp)
+
+    def get_disp(self) -> int:
+        return self.disp
+
+    def clear(self):
+        self.disp = 0
+
+    # returns a list of tuples with implemented operations and their index. For OCT and BKSP the index is irrelevant
+    def get_ops(self) -> list[tuple[Op, int]]:
+        ops: list[Op] = [Op.APP, Op.MULT, Op.DIV, Op.REP, Op.OCT, Op.BKSP, Op.NO_OP]
+        impl_ops: list[tuple[Op, int]] = [] # implemented ops
+        for op in ops:
+            impl_ops.extend(op_to_list(self, op))
+        return impl_ops
+
+    # does the operation as the selected index
+    def do_op(self, op: Op, index: int):
+        match op:
+            case Op.APP:
+                self.append(index)
+            case Op.MULT:
+                self.multiply(index)
+            case Op.DIV:
+                self.divide(index)
+            case Op.REP:
+                self.replace(index)
+            case Op.OCT:
+                self.octal()
+            case Op.BKSP:
+                self.delete()
+            case Op.NO_OP:
+                self.no_op()
+
+
+ # returns a list of indexes of valid ops for a certain op. for OCT and BKSP the index is irrelevant
+def op_to_list(timer: Timer, op: Op) -> list[tuple[Op, int]]:
+     ls_property: list = []
+     bool_property: bool = False
+     match op:
+         case Op.APP:
+             ls_property = timer.app
+         case Op.MULT:
+             ls_property = timer.mult
+         case Op.DIV:
+             ls_property = timer.div
+         case Op.REP:
+             ls_property = timer.rep
+         case Op.OCT:
+             bool_property = timer.oct
+         case Op.BKSP:
+             bool_property = timer.bksp
+         case Op.NO_OP:
+             bool_property = True
+
+     result: list[tuple[Op, int]] = []
+     for i in range(len(ls_property)):
+         result.append((op, i))
+     if bool_property:
+         result.append((op, 1))
+
+     return result
+
+
+# read buttons from .txt file into list[str]
+def read_buttons(file_path: str) -> list[str]:
+    file = open(file_path)
+    buttons: list[str] = file.read().strip().replace('[', '').replace(']', '').split(' ')
+    file.close()
+    return buttons
+
+# parse list[str] of buttons into a dist[Op, list[int]]
+def parse_buttons(buttons: list[str]) -> dict[Op, list[int]]:
+    ops: dict[Op, list[int]] = {} # dict of operations and numbers
+    for button in buttons:
+        if len(button) == 1:
+            ops.setdefault(Op.APP, []).append(int(button))
+        elif button[0] == '*':
+            ops.setdefault(Op.MULT, []).append(int(button[1]))
+        elif button[0] == '/':
+            ops.setdefault(Op.DIV, []).append(int(button[1]))
+        elif button == "oct":
+            ops[Op.OCT] = [1]
+        elif button == "bksp":
+            ops[Op.BKSP] = [1]
+        elif button[1:3] == "->":
+            ops.setdefault(Op.REP, []).append(int(button[0]))
+            ops.setdefault(Op.REP, []).append(int(button[3]))
+        else:
+            print("Operation parsed incorrectly")
+            sys.exit(1)
+    return ops
+
+# sums and returns all posible results for a maximum of 3 presses
+def get_results(timer: Timer) -> set[int]:
+    results: set[int] = set()
+    ops: list[tuple[Op, int]] = timer.get_ops()
+
+    # try each combonation of ops
+    for i in range(len(ops)):
+        for j in range(len(ops)):
+            for k in range(len(ops)):
+                # do ith then jth then kth op
+                timer.do_op(ops[i][0], ops[i][1])
+                timer.do_op(ops[j][0], ops[j][1])
+                timer.do_op(ops[k][0], ops[k][1])
+
+                # add result to results
+                results.add(timer.get_disp())
+                timer.clear()
+    return results
+
+def sum_results(results: set[int]):
+    # sum results
+    sum = 0
+    for result in results:
+        sum += result
+    return sum
+
+
+
+
+# executable
+timer = Timer(parse_buttons(read_buttons("data/data.txt")))
+results = get_results(timer)
+print(f"Sum = ", sum_results(results))
