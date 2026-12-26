@@ -27,6 +27,7 @@ class Timer:
             self.rep.append( (operations.setdefault(Op.REP, [])[i], operations.setdefault(Op.REP, [])[i+1]) )
 
         self.num_ops = len(self.app) + len(self.mult) + len(self.div) + len(self.rep) + self.oct + self.bksp
+        self.results: set[int] = {self.disp}
 
     def append(self, index: int):
         old_disp = self.disp
@@ -78,6 +79,12 @@ class Timer:
     def clear(self):
         self.disp = 0
 
+    def reset(self, time: int):
+        self.disp = time
+        if self.exceeds_limit():
+            print(f"Time reset to {self.disp}, which exceeds the limit")
+            sys.exit(1)
+
     # true if disp uses more than 4 digits
     def exceeds_limit(self):
         return self.disp > 9999
@@ -107,6 +114,36 @@ class Timer:
                 self.delete()
             case Op.NO_OP:
                 self.no_op()
+
+    # calculates all possible results from the buttons
+    def calc_results(self):
+        ops: list[tuple[Op, int]] = self.get_ops()
+        test_results: set[int] = set({0})
+        new_results: set[int] = set()
+
+        # try each op on the current timer and find new results
+        while len(test_results) > 0:
+            for test in test_results:
+                for i in range(len(ops)):
+                    self.reset(test)
+                    self.do_op(ops[i][0], ops[i][1])
+
+                    # add result to new_results
+                    new_results.add(self.get_disp())
+
+            # find what results were actually new
+            test_results = new_results - self.results
+            self.results.update(test_results)
+            new_results = set()
+
+    def sum_results(self):
+        # sum results
+        sum = 0
+        for result in self.results:
+            sum += result
+        return sum
+
+
 
 
  # returns a list of indexes of valid ops for a certain op. for OCT and BKSP the index is irrelevant
@@ -167,36 +204,7 @@ def parse_buttons(buttons: list[str]) -> dict[Op, list[int]]:
             sys.exit(1)
     return ops
 
-# sums and returns all posible results for a maximum of 3 presses
-def get_results(timer: Timer) -> set[int]:
-    results: set[int] = set()
-    ops: list[tuple[Op, int]] = timer.get_ops()
-
-    # try each combonation of ops
-    for i in range(len(ops)):
-        for j in range(len(ops)):
-            for k in range(len(ops)):
-                # do ith then jth then kth op
-                timer.do_op(ops[i][0], ops[i][1])
-                timer.do_op(ops[j][0], ops[j][1])
-                timer.do_op(ops[k][0], ops[k][1])
-
-                # add result to results
-                results.add(timer.get_disp())
-                timer.clear()
-    return results
-
-def sum_results(results: set[int]):
-    # sum results
-    sum = 0
-    for result in results:
-        sum += result
-    return sum
-
-# how do I know when to stop if there are infinite button presses?
-
-
 # executable
-timer = Timer(parse_buttons(read_buttons("data/test.txt")))
-results = get_results(timer)
-print(f"Sum = {sum_results(results)}")
+timer = Timer(parse_buttons(read_buttons("data/data.txt")))
+timer.calc_results()
+print(f"Sum = {timer.sum_results()}")

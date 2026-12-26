@@ -86,6 +86,25 @@ class Timer:
             case Op.NO_OP:
                 self.no_op()
 
+    # sums and returns all posible results for a maximum of 3 presses
+    def get_results(self) -> set[int]:
+        results: set[int] = set()
+        ops: list[tuple[Op, int]] = self.get_ops()
+
+        # try each combonation of ops
+        for i in range(len(ops)):
+            for j in range(len(ops)):
+                for k in range(len(ops)):
+                    # do ith then jth then kth op
+                    self.do_op(ops[i][0], ops[i][1])
+                    self.do_op(ops[j][0], ops[j][1])
+                    self.do_op(ops[k][0], ops[k][1])
+
+                    # add result to results
+                    results.add(self.get_disp())
+                    self.clear()
+        return results
+
 
  # returns a list of indexes of valid ops for a certain op. for OCT and BKSP the index is irrelevant
 def op_to_list(timer: Timer, op: Op) -> list[tuple[Op, int]]:
@@ -145,24 +164,7 @@ def parse_buttons(buttons: list[str]) -> dict[Op, list[int]]:
             sys.exit(1)
     return ops
 
-# sums and returns all posible results for a maximum of 3 presses
-def get_results(timer: Timer) -> set[int]:
-    results: set[int] = set()
-    ops: list[tuple[Op, int]] = timer.get_ops()
 
-    # try each combonation of ops
-    for i in range(len(ops)):
-        for j in range(len(ops)):
-            for k in range(len(ops)):
-                # do ith then jth then kth op
-                timer.do_op(ops[i][0], ops[i][1])
-                timer.do_op(ops[j][0], ops[j][1])
-                timer.do_op(ops[k][0], ops[k][1])
-
-                # add result to results
-                results.add(timer.get_disp())
-                timer.clear()
-    return results
 
 def sum_results(results: set[int]):
     # sum results
@@ -176,5 +178,5 @@ def sum_results(results: set[int]):
 
 # executable
 timer = Timer(parse_buttons(read_buttons("data/data.txt")))
-results = get_results(timer)
-print(f"Sum = ", sum_results(results))
+results = timer.get_results()
+print(f"Sum = {sum_results(results)}")
