@@ -28,7 +28,7 @@ def read_connections(file_path: str) -> dict[int, set[int]]:
 
 # finds light at the center of the grid
 def find_center(conns: dict[int, set[int]]) -> int:
-    connections = conns
+    connections = conns.copy()
     while len(connections) > 1:
         # find lights on the perimeter
         perim_lights = set({})
@@ -45,8 +45,8 @@ def find_center(conns: dict[int, set[int]]) -> int:
                 connections[light] -= perim_lights
 
     # last light is the center light
-    for light in connections:
-        return light
+    lights = list(connections.keys())
+    return lights[0]
 
 # executable
 # ans greater than 1377
