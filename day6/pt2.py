@@ -48,7 +48,13 @@ def create_grid(conns: dict[int, set[int]]) -> list[list[int]]:
         temp = list(connections[grid[i][i]])
         grid[i][i+1] = temp[0]
         grid[i+1][i] = temp[1]
-        grid[i+1][i+1] = next(iter(connections[grid[i][i+1]] & connections[grid[i+1][i]]))
+
+        # fill out perimeter
+        j: int = 1
+        while i+j < side_len:
+            grid[i+j][i+j] = next(iter(connections[grid[i][i+j]] & connections[grid[i+j][i]]))
+            grid[i+j+1][i+j] = next(iter(connections[grid[i+j][i]] - connections[grid[i+j][i+j]]))
+            j += 1
 
 
 
