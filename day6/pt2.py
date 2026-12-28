@@ -1,5 +1,6 @@
 import math
 
+
 # read data into a graph represented as an adjacency list
 # key = node, values= connected nodes
 def read_connections(file_path: str) -> dict[int, set[int]]:
@@ -28,27 +29,7 @@ def read_connections(file_path: str) -> dict[int, set[int]]:
                 connections.update({value: set({key})})
     return connections
 
-"""
-def remove_from_graph(graph: dict[int, set[int]], point: int):
-    graph.pop(point)
-    # remove light on the perimeter and edges to them
-    keys = list(graph.keys())
-    for light in keys:
-        graph[light] -= set({point})
-
-
-def contains_duplicates(grid: list[list[int]]) -> bool:
-    values: set[int] = set()
-    for row in grid:
-        for num in row:
-            if num in values:
-                return True
-            else:
-                values.add(num)
-    return False
-
-"""
-
+# creates a 2D grid representation of the connections
 def create_grid(conns: dict[int, set[int]]) -> list[list[int]]:
     connections = conns.copy()
     side_len: int = int(math.sqrt(len(connections)))
@@ -64,7 +45,8 @@ def create_grid(conns: dict[int, set[int]]) -> list[list[int]]:
             grid[1][1] = next(iter( (connections[grid[1][0]] & connections[grid[0][1]]) - set({grid[0][0]}) ))
             break
 
-    # fill in lights in grid with i being the side length of the filled-in square
+    # fill in lights in grid with i+1 being the side length of the filled-in square (filled in square starts in top left corner)
+    # ex. for i=2 is filling in the 3rd row and col of the square (3rd row/col has index of 2)
     for i in range(2, side_len):
         # find values on the edge of the grid
         grid[i][0] = next(iter( connections[grid[i-1][0]] - set({grid[i-2][0], grid[i-1][1]}) ))
@@ -79,7 +61,7 @@ def create_grid(conns: dict[int, set[int]]) -> list[list[int]]:
     return grid
 
 # returns the location of the num as (row, col)
-# returns (-1, -1) if the num is not in the grid
+# raises ValueError if num is not found in the grid
 def find_location(grid: list[list[int]], num: int) -> tuple[int, int]:
     for r, row in enumerate(grid):
         for c, light in enumerate(row):
@@ -90,3 +72,7 @@ def find_location(grid: list[list[int]], num: int) -> tuple[int, int]:
 # ans greater than 1377
 grid: list[list[int]] = create_grid(read_connections("data/data.txt"))
 print(f"1: {find_location(grid, 1)}, 2: {find_location(grid, 2)}, 3: {find_location(grid, 3)}")
+
+# grid is already in correct orientation so just have to add 20 to the r cord and 26 to the c cord
+cord_2026 = find_location(grid, 2026)
+print(f"2026: ({cord_2026[0]+20}, {cord_2026[1]+26})")
